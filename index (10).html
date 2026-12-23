@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GMAO Ligne Joint</title>
+<script>
+/* ===== COLLEZ ICI LA CONFIGURATION FIREBASE ===== */
+window.FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDdBIG9fG6PTPdK2pDfgckmGlixNHgabIw",
+  authDomain: "ligne-joint-gmao.firebaseapp.com",
+  projectId: "ligne-joint-gmao",
+  storageBucket: "ligne-joint-gmao.firebasestorage.app",
+  messagingSenderId: "450408862280",
+  appId: "1:450408862280:web:95e8be5dd68991ee1d7e7d"
+};
+/* ================================================= */
+</script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"IBM Plex Sans",system-ui,sans-serif;background:#000;color:#e6edf3;font-size:15px}
+header{background:#0b0e13;border-bottom:1px solid #2a3342;padding:14px 16px 10px}
+h1{margin:0;font-size:22px}
+.sub{font-family:monospace;letter-spacing:3px;color:#8b98a9;font-size:12px}
+.bar{display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap}
+#net{font-family:monospace;color:#8b98a9;font-size:12px;flex:1}
+nav{display:flex;overflow-x:auto;background:#0b0e13;border-bottom:1px solid #2a3342;position:sticky;top:0;z-index:5}
+nav button{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;color:#8b98a9;white-space:nowrap;margin:0;padding:14px 16px}
+nav button.on{color:#fff;border-bottom-color:#4cc3e6;font-weight:700}
+main{padding:12px;max-width:760px;margin:auto}
+.card{background:#0b0e13;border:1px solid #2a3342;border-radius:12px;padding:14px;margin-bottom:10px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:12px}
+.tile{background:#0b0e13;border:1px solid #2a3342;border-radius:12px;padding:16px;text-align:left;color:#8b98a9;font-family:monospace;text-transform:uppercase;letter-spacing:1px;font-size:11px;margin:0}
+.tile span{display:block;font-size:30px;font-weight:700;color:#e6edf3;margin-bottom:6px}
+button{cursor:pointer;background:#0b0e13;color:#e6edf3;border:1px solid #2a3342;border-radius:8px;padding:10px 13px;font-size:14px;margin:3px 3px 3px 0;font-family:inherit}
+button.p,form button{background:#4cc3e6;color:#06222c;border-color:#4cc3e6;font-weight:700}
+button.g{background:#1f9d55;border-color:#1f9d55}button.r{background:#c0392b;border-color:#c0392b}
+.role{display:flex;gap:16px;align-items:center;width:100%;text-align:left;background:#4cc3e6;color:#06222c;border:0;padding:20px 18px;margin:8px 0}
+.role b{min-width:100px}.role small{color:#123f4d}
+input,select,textarea{width:100%;padding:10px;margin:4px 0 8px;border-radius:8px;border:1px solid #2a3342;background:#000;color:#fff;font-size:16px}
+.tag{display:inline-block;padding:2px 8px;border-radius:20px;font-size:12px;background:#334155}
+.Ouvert,.Nouvelle,.Demandée{background:#b45309}.En{background:#2563eb}.Clôturé,.Traitée,.Livrée,.Fait,.Reçue{background:#15803d}.Annulé,.Refusée{background:#991b1b}
+svg{width:100%;display:block;background:#05070a;border:1px solid #2a3342;border-radius:12px}
+svg text{font-family:monospace;fill:#e6edf3}
+.st{cursor:pointer}.st>rect.bg{fill:#0d1117;stroke:#2a3342;stroke-width:1.5}#wrap{overflow-x:auto;border:1px solid #2a3342;border-radius:12px}#wrap svg{width:1380px;border:0}.stabs{display:flex;border-bottom:1px solid #2a3342;margin-bottom:8px}.stabs button{flex:1;background:none;border:0;border-bottom:3px solid transparent;border-radius:0;margin:0}.stabs button.on{border-bottom-color:#4cc3e6}.row{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #1f2937}#horl{font:20px monospace}
+.st.ko>rect.bg{stroke:#ef4444;stroke-width:3;animation:blink .8s infinite}
+.flow{stroke-dasharray:10 8}.run .flow{animation:move .6s linear infinite}.run .spin{animation:rot 1.2s linear infinite;transform-box:fill-box;transform-origin:center}
+@keyframes move{to{stroke-dashoffset:-18}}@keyframes rot{to{transform:rotate(360deg)}}@keyframes blink{50%{fill:#ef444455}}.rolls{stroke-linecap:round;stroke-dasharray:1 45!important}.run .rolls{animation:move2 2s linear infinite}@keyframes move2{to{stroke-dashoffset:-46}}
+#etat{font-size:17px;font-weight:700}
+.hmi{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
+.hmi div{background:#000;border:1px solid #2a3342;border-radius:8px;padding:6px;text-align:center;font:11px monospace;color:#8b98a9}
+.hmi b{display:block;font-size:19px;color:#4ade80}
+h3{margin:4px 0 10px}small{color:#8b98a9}
+@media print{header,nav,.grid,button{display:none!important}body,.card{background:#fff;color:#000}}
+</style>
+</head>
+<body>
+<header><h1>GMAO Ligne Joint</h1><div class="sub">MAINTENANCE · STOCK · ACHATS</div>
+<div class="bar"><span id="net">Connexion…</span><button id="simbtn" data-a="sim">Simulateur SCADA</button><span id="who"></span></div></header>
+<nav id="nav"></nav>
+<main id="app">Chargement…</main>
+
+<script type="module">
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const now=()=>new Date().toLocaleString('fr-FR');
+
+/* ---------- Base de données ---------- */
+let DB={},save,del;
+const COL='joint_gmao',KEY='joint_gmao_local';
+function localMode(msg){
+  try{DB=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){DB={}}
+  const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}render()};
+  save=async(id,o)=>{DB[id]=o;keep()};
+  del=async id=>{delete DB[id];keep()};
+  $('#net').textContent=msg;
+}
+async function initDB(){
+  const cfg=window.FIREBASE_CONFIG;
+  if(!cfg.projectId){localMode('⚠️ Mode test : données sur ce téléphone seulement');return}
+  try{
+    const v='https://www.gstatic.com/firebasejs/10.12.0/';
+    const {initializeApp}=await import(v+'firebase-app.js');
+    const F=await import(v+'firebase-firestore.js');
+    const db=F.getFirestore(initializeApp(cfg));
+    save=(id,o)=>F.setDoc(F.doc(db,COL,id),o).catch(e=>alert('Enregistrement refusé : '+e.message));
+    del=id=>F.deleteDoc(F.doc(db,COL,id)).catch(e=>alert('Suppression refusée : '+e.message));
+    await new Promise((ok,ko)=>{
+      F.onSnapshot(F.collection(db,COL),s=>{
+        DB={};s.forEach(d=>DB[d.id]=d.data());
+        $('#net').textContent='🟢 Firebase connecté';ok();softRender();
+      },e=>{$('#net').textContent='🔴 '+e.code;ko(e)});
+    });
+  }catch(e){localMode('🔴 Firebase inaccessible : mode local')}
+}
+const list=t=>Object.entries(DB).filter(([,o])=>o.type===t).map(([id,o])=>({...o,id})).sort((a,b)=>(b.ts||0)-(a.ts||0));
+const add=(t,o)=>save(t+'_'+uid(),{...o,type:t,ts:Date.now(),date:now()});
+const patch=(id,p)=>save(id,{...DB[id],...p});
+const num=(t,p)=>p+'-'+String(Math.max(0,...list(t).map(x=>+String(x.num).split('-')[1]||0))+1).padStart(4,'0');
+
+/* ---------- Équipements et pièces ---------- */
+const EQ={
+ 'Trémie / alimentation':['Niveau trémie','Aimant','Trappe'],
+ 'Moteur principal + réducteur':['Roulements','Courroie','Joint spi','Huile réducteur','Variateur','Ventilateur moteur'],
+ 'Vis et fourreau':['Vis Ø75','Fourreau','Butée'],
+ 'Chauffe zones 1 à 8':['Collier chauffant','Thermocouple','Relais statique','Ventilateur de zone','Fusible'],
+ 'Tête / filière':['Filière','Grille filtre','Résistance de tête','Sonde de tête'],
+ 'Bac de refroidissement':['Pompe à eau','Garniture mécanique','Électrovanne','Buses','Filtre à eau'],
+ 'Traction 1':['Courroie de traction','Roulements','Motoréducteur','Variateur','Galets'],
+ 'Traction 2':['Courroie de traction','Roulements','Motoréducteur','Variateur','Galets'],
+ 'Coupe / bobinage':['Lame','Vérin','Moteur bobinoir','Capteur de longueur','Distributeur pneumatique'],
+ 'Armoire et écran de commande':['Disjoncteur','Contacteur','Écran tactile','Automate','Arrêt d\'urgence'],
+ 'Compresseur / air':['Filtre à air','Régulateur de pression','Flexible','Raccord']
+};
+
+/* ---------- Simulation (valeurs fictives) ---------- */
+const SP=[170,175,180,185,190,195,0,0];
+const sim={run:false,heat:false,urg:false,speed:43.5,pull:6.5,temp:SP.map(()=>25),m:0,roll:0,rolls:0,hop:80,water:18,log:[],sel:null,ouv:null,son:true,tab:'syn',faults:[]};
+const openDecl=()=>list('decl').filter(d=>d.statut!=='Traitée');
+const stopDecl=()=>openDecl().find(d=>d.arret==='Oui');
+const ready=()=>SP.every((v,i)=>!v||sim.temp[i]>v-8);
+const bad=e=>openDecl().some(d=>d.eq===e)||sim.faults.some(n=>PANNES[n]===e);
+let ac,lastKo=0;
+function beep(){
+  if(!sim.son||!ac)return;
+  const o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=880;g.gain.value=.08;
+  o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.35);
+}
+const journal=t=>{sim.log.unshift(new Date().toLocaleTimeString('fr-FR')+' · '+t);sim.log.length=Math.min(sim.log.length,8)};
+const val=()=>{
+  const r=sim.run,n=()=>Math.random()-.5;
+  return {
+    hop:Math.round(sim.hop)+' %',
+    ia:r?(sim.speed*.9+n()).toFixed(1)+' A':'0 A',
+    rpm:r?sim.speed.toFixed(1):'0.0',
+    huile:Math.round(r?52+n()*2:28)+' °C',
+    pmat:r?Math.round(sim.speed*3+n()*4)+' bar':'0 bar',
+    tdie:Math.round(sim.temp[5])+' °C',
+    eau:sim.water.toFixed(1)+' °C',
+    deb:r||sim.heat?(bad('Bac de refroidissement')?'0':'42')+' L/min':'0 L/min',
+    v1:r?sim.pull.toFixed(1):'0.0', c1:r?(.149+n()*.004).toFixed(3)+' A':'0 A',
+    v2:r?sim.pull.toFixed(1):'0.0', c2:r?(.149+n()*.004).toFixed(3)+' A':'0 A',
+    long:sim.roll.toFixed(1)+' m', roul:sim.rolls, tot:sim.m.toFixed(1)+' m',
+    air:(bad('Compresseur / air')?'2.1':'6.0')+' bar',
+    res:(bad('Compresseur / air')?'4.0':'7.5')+' bar',
+    ...Object.fromEntries(sim.temp.map((t,i)=>['z'+i,Math.round(t)+' °C']))
+  };
+};
+setInterval(()=>{
+  sim.temp=sim.temp.map((v,i)=>{const c=sim.heat&&SP[i]&&!sim.urg?SP[i]:25;return v+(c-v)*(sim.heat?.12:.02)+(Math.random()-.5)*.6});
+  if(stopDecl()&&sim.run){sim.run=false;journal('⛔ Arrêt : '+stopDecl().eq)}
+  if(sim.run){const d=sim.pull/120;sim.m+=d;sim.roll+=d;sim.hop-=.15;if(sim.roll>=10){sim.roll=0;sim.rolls++;journal('Rouleau n°'+sim.rolls+' terminé')}if(sim.hop<15){sim.hop=100;journal('Trémie rechargée')}}
+  sim.water+=((sim.run?23:18)-sim.water)*.05;
+  const ko=openDecl().length;if(ko>lastKo){beep();journal('🚨 Nouvelle panne déclarée')}lastKo=ko;
+  paint();
+},500);
+function paint(){
+  if(!$('#etat'))return;
+  $('#syn')?.classList.toggle('run',sim.run);
+  $('#horl').textContent=new Date().toLocaleTimeString('fr-FR');
+  document.querySelectorAll('[data-led]').forEach(e=>e.setAttribute('fill',bad(e.dataset.led)?'#ef4444':'#22c55e'));
+  const v=val();for(const k in v){const e=$('#v_'+k);if(e)e.textContent=v[k]}
+  SP.forEach((c,i)=>{
+    const t=$('#t'+i),r=$('#z'+i);if(!t)return;
+    t.textContent=c?Math.round(sim.temp[i]):'OFF';
+    r.setAttribute('fill',c?`hsl(${Math.max(0,210-(sim.temp[i]-25)*1.25)},75%,32%)`:'#1f2937');
+  });
+  document.querySelectorAll('.st[data-eq]').forEach(g=>g.classList.toggle('ko',bad(g.dataset.eq)));
+  const sd=stopDecl();
+  $('#etat').textContent=sim.urg?'🛑 ARRÊT D\'URGENCE':sd?'⛔ Arrêt : '+sd.eq:sim.faults.length?'⛔ Arrêt : '+sim.faults.join(', '):sim.run?'▶ Production en marche':ready()?'✅ Prête à démarrer':sim.heat?'🔥 Préchauffage…':'⏹ À l\'arrêt';
+  if($('#log'))$('#log').innerHTML=sim.log.map(esc).join('<br>')||'Aucun évènement.';
+}
+const T=(x,y,t,sz=11,col='#8b98a9',a='middle')=>`<text x="${x}" y="${y}" style="font-size:${sz}px;fill:${col}" text-anchor="${a}">${t}</text>`;
+const VAL=(x,y,id,col='#e6edf3')=>`<text id="v_${id}" x="${x}" y="${y}" style="font-size:12px;fill:${col}" text-anchor="middle"></text>`;
+const box=(x,y,w,h,f='#1b2433',c='#3b4a60',rx=5)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${f}" stroke="${c}"/>`;
+const st=(eq,x,y,w,h,titre,body)=>`<g class="st" data-eq="${esc(eq)}">${T(x+6,y-6,titre,13,'#9fb0c5','start')}<rect class="bg" x="${x}" y="${y}" width="${w}" height="${h}" rx="10"/>${body}</g>`;
+const fan=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#111827" stroke="#64748b" stroke-width="2"/><g class="spin"><circle cx="${x}" cy="${y}" r="${r-4}" fill="none"/><path d="M${x-r+5} ${y}h${2*r-10}M${x} ${y-r+5}v${2*r-10}" stroke="#94a3b8" stroke-width="4"/></g>`;
+const led=(x,y,eq)=>`<circle class="led" data-led="${esc(eq)}" cx="${x}" cy="${y}" r="5" fill="#22c55e"/>`;
+const ext=(x,y)=>`<rect x="${x}" y="${y}" width="10" height="24" rx="4" fill="#dc2626"/>${T(x+5,y+35,'EXT',8,'#ef4444')}`;
+const ouv=(x,y,nom,poste,col='#f97316')=>`<g class="st" data-ouv="${esc(nom)}|${esc(poste)}"><circle cx="${x}" cy="${y-4}" r="3" fill="#22c55e"/><circle cx="${x}" cy="${y+10}" r="7" fill="#d6a27a"/><path d="M${x-8} ${y+8}q8-13 16 0z" fill="#fbbf24"/><rect x="${x-9}" y="${y+18}" width="18" height="17" rx="3" fill="${col}"/><path d="M${x-9} ${y+26}h18" stroke="#fff" stroke-width="2"/><path d="M${x-5} ${y+35}v9M${x+5} ${y+35}v9" stroke="#334155" stroke-width="5"/>${T(x,y+56,esc(nom),10)}</g>`;
+const rollers=(x,y)=>[y-30,y+30].map(cy=>fan(x-35,cy,22)+fan(x+35,cy,22)).join('')+box(x-60,y-9,120,4,'#475569')+box(x-60,y+5,120,4,'#475569');
+const tr=(x,i)=>st('Traction '+i,x,520,220,180,(4+i)+' · TRACTION '+i,rollers(x+110,600)+led(x+200,535,'Traction '+i)+T(x+55,670,'SS vitesse',9)+VAL(x+55,686,'v'+i,'#4ade80')+T(x+165,670,'SC courant',9)+VAL(x+165,686,'c'+i,'#4ade80'));
+function synoptique(){
+  const belt='M850 340H1355V600H660';
+  const zones=SP.map((c,i)=>{const x=365+i*40;return `<rect id="z${i}" x="${x}" y="314" width="38" height="56" rx="3"/>${T(x+19,328,'Z'+(i+1),10,'#fff')}<text id="t${i}" x="${x+19}" y="348" style="font-size:13px;fill:#fff;font-weight:bold" text-anchor="middle"></text>${T(x+19,364,c||'—',9,'#cbd5e1')}`}).join('');
+  const techs=list('tech').slice(0,6);
+  return `<div id="wrap"><svg id="syn" viewBox="0 0 1380 790">`+
+  /* réseaux */
+  `<path class="flow" d="M530 100H575V205H770V590" stroke="#38a3e8" stroke-width="4" fill="none"/>`+
+  `<path d="M730 180V195H300V310M730 195H930V465H1200V520M960 465V520" stroke="#f59e0b" stroke-width="2" fill="none"/>`+
+  /* servitudes */
+  st('Compresseur / air',10,30,550,150,'AIR COMPRIMÉ',box(30,60,90,75)+fan(65,97,24)+box(96,75,18,44)+T(75,150,'COMPRESSEUR',10)+box(145,60,70,75)+`<path d="M155 72h50v12h-50v12h50v12h-50v12h50" stroke="#38a3e8" stroke-width="2" fill="none"/>`+T(180,150,'SÉCHEUR',10)+`<path class="flow" d="M120 97H145M215 97H510" stroke="#38a3e8" stroke-width="4"/><path d="M238 88l18 9-18 9zM258 87v20" fill="#cbd5e1" stroke="#cbd5e1" stroke-width="2"/>`+T(248,150,'CLAPET AR',10)+box(285,72,115,50,'#1b2433','#64748b',25)+VAL(342,101,'res')+T(342,150,'RÉSERVOIR',10)+box(428,82,34,34)+`<circle cx="445" cy="60" r="14" fill="#111827" stroke="#cbd5e1"/><path d="M445 60l7-8" stroke="#ef4444" stroke-width="2"/>`+T(445,150,'RÉGULATEUR',10)+VAL(445,168,'air')+box(500,85,28,24)+led(514,97,'Compresseur / air')+T(514,150,'EV',10))+
+  st('Armoire et écran de commande',600,30,260,150,'ARMOIRE ÉLECTRIQUE',['TGBT','CHAUFFE','VARIAT.'].map((n,k)=>box(612+k*80,55,74,90)+`<circle cx="${628+k*80}" cy="70" r="5" fill="#22c55e"/><path d="M${672+k*80} 85v30" stroke="#94a3b8" stroke-width="3"/>`+T(649+k*80,135,n,10)).join('')+T(730,168,'400 V · 34 °C',11,'#e6edf3'))+ext(875,100)+
+  st('Bac de refroidissement',1040,30,330,150,'CIRCUIT D\'EAU REFROIDIE',box(1060,55,110,95,'#0c4a6e','#38bdf8')+fan(1095,100,24)+T(1143,104,'GROUPE',9,'#fff')+T(1143,116,'FROID',9,'#fff')+fan(1235,120,22)+T(1235,162,'POMPE',10)+box(1310,108,28,24)+T(1324,150,'EV',10)+led(1345,45,'Bac de refroidissement')+VAL(1260,72,'eau','#7dd3fc')+VAL(1260,90,'deb','#7dd3fc'))+
+  `<path class="flow" d="M1170 120H1213M1257 120H1310M1324 132V325M1120 325V150" stroke="#38bdf8" stroke-width="4" fill="none"/>`+
+  /* ligne haute */
+  st('Trémie / alimentation',10,230,220,200,'1 · MATIÈRE & ALIMENTATION',[0,1,2].map(r=>[0,1].map(c=>box(30+c*52,385-r*26,48,22,'#8b6b45','#c9a26b')).join('')).join('')+T(80,424,'SACS MATIÈRE',10)+box(160,330,45,75,'#334155','#64748b')+fan(182,352,14)+T(182,424,'ASPIRATEUR',9)+led(215,245,'Trémie / alimentation'))+
+  st('Vis et fourreau',250,230,510,200,'2 · EXTRUDEUSE 75',box(265,305,80,74,'#1d4ed8','#60a5fa')+fan(305,342,26)+T(305,394,'MOTEUR + RÉD.',9)+`<path d="M363 250h60l-18 30v30h-24v-30z" fill="#475569" stroke="#94a3b8"/>`+VAL(455,268,'hop','#4ade80')+T(455,252,'Niveau trémie',9)+zones+box(365,372,320,8,'#475569')+led(745,245,'Vis et fourreau')+['rpm:Vis tr/min:400','ia:Moteur:490','huile:Huile:580','pmat:Pression:670'].map(a=>{const[id,l,x]=a.split(':');return T(+x,398,l,9)+VAL(+x,415,id,'#4ade80')}).join(''))+
+  `<path class="flow" d="M182 330V241H393V250" stroke="#e2e8f0" stroke-width="5" fill="none"/><path class="flow" d="M688 342H800" stroke="#e2e8f0" stroke-width="7"/>`+
+  st('Tête / filière',780,230,140,200,'3 · FILIÈRE',`<path d="M795 312h30l28 20v16l-28 20h-30z" fill="#a16207" stroke="#facc15"/>`+T(850,398,'Température',9)+VAL(850,415,'tdie','#4ade80')+led(905,245,'Tête / filière'))+
+  st('Bac de refroidissement',940,230,430,200,'4 · BAC DE REFROIDISSEMENT',box(970,318,365,52,'#075985','#38bdf8')+[985,1040,1095,1150,1205,1260].map(x=>`<path d="M${x} 300v24" stroke="#7dd3fc" stroke-width="3" stroke-dasharray="3 3" class="flow"/>`).join('')+T(1150,398,'Immersion et pulvérisation',10)+led(1355,245,'Bac de refroidissement'))+
+  /* ligne basse */
+  tr(1090,1)+tr(850,2)+
+  st('Coupe / bobinage',560,520,270,180,'7 · COUPE & BOBINAGE',box(748,555,40,26,'#64748b')+`<path class="blade" d="M756 581h24l-12 20z" fill="#e2e8f0"/>`+T(768,545,'LAME',9)+`<g class="spin"><circle cx="660" cy="600" r="42" fill="none" stroke="#facc15" stroke-width="9"/><path d="M660 562v76M622 600h76" stroke="#94a3b8" stroke-width="4"/></g>`+T(660,665,'BOBINOIR',9)+VAL(750,665,'long','#4ade80')+VAL(750,685,'roul','#4ade80')+led(815,535,'Coupe / bobinage'))+
+  st('Contrôle qualité',360,520,180,180,'8 · CONTRÔLE QUALITÉ',box(385,610,130,8,'#64748b')+box(395,618,6,35,'#475569')+box(500,618,6,35,'#475569')+box(400,540,100,38,'#0b0f14')+T(450,556,'Cote · dureté',10,'#e6edf3')+T(450,571,'CONFORME',10,'#4ade80')+box(478,660,52,30,'#3f1d1d','#ef4444')+T(440,680,'REBUT',9,'#ef4444'))+
+  st('Emballage et stock',10,520,330,180,'9 · EMBALLAGE & STOCK',box(215,560,100,75,'#8b6b45','#c9a26b')+T(265,602,'EMBALLAGE',11,'#fff')+[0,1,2].map(n=>[0,1,2].map(m=>`<circle cx="${50+n*42}" cy="${562+m*38}" r="14" fill="none" stroke="#facc15" stroke-width="6"/>`).join('')).join('')+box(24,674,136,6,'#92400e')+T(92,695,'PALETTE',10)+VAL(265,665,'tot','#4ade80'))+
+  /* convoyeur continu */
+  `<g pointer-events="none"><path d="${belt}" stroke="#263244" stroke-width="16" fill="none"/><path class="flow" d="${belt}" stroke="#facc15" stroke-width="6" fill="none"/><path d="M618 638H170" stroke="#263244" stroke-width="14" fill="none"/><path class="flow rolls" d="M618 638H170" stroke="#facc15" stroke-width="12" fill="none"/></g>`+
+  /* personnel et zones */
+  ouv(80,445,'Opérateur 1','Alimentation matière')+ouv(560,445,'Opérateur 2','Conduite extrudeuse')+ouv(1180,445,'Opérateur 3','Surveillance refroidissement')+ouv(720,720,'Opérateur 4','Coupe et bobinage')+ouv(450,720,'Contrôleur','Contrôle qualité','#16a34a')+ouv(260,720,'Emballeur','Emballage et stock')+
+  `<rect x="820" y="445" width="80" height="0"/><rect x="940" y="722" width="430" height="66" rx="8" fill="none" stroke="#38a3e8" stroke-dasharray="6 5"/>`+T(1295,736,'ATELIER MAINTENANCE',10,'#38a3e8')+(techs.length?techs.map((t,k)=>ouv(975+k*70,726,t.nom,t.spec,'#2563eb')).join(''):T(1155,752,'Aucun technicien ajouté',11))+
+  `<rect x="200" y="445" width="220" height="55" rx="8" fill="none" stroke="#22c55e" stroke-dasharray="6 5"/>`+T(310,478,'POINT DE RASSEMBLEMENT',10,'#22c55e')+ext(235,240)+ext(765,462)+ext(1345,640)+
+  `</svg></div><p><small>Touchez une zone ou un ouvrier pour le détail. Faites défiler le synoptique horizontalement.</small></p>`;
+}
+const PANNES={'Pompe à eau':'Bac de refroidissement','Électrovanne d\'eau':'Bac de refroidissement','Régulateur de pression d\'air':'Compresseur / air','Clapet anti-retour':'Compresseur / air','Collier chauffant':'Chauffe zones 1 à 8','Courroie de traction 1':'Traction 1','Courroie de traction 2':'Traction 2','Lame de coupe':'Coupe / bobinage','Grille filtre bouchée':'Tête / filière'};
+const ETAPES=[['Matière & alimentation','Trémie / alimentation'],['Extrudeuse 75','Vis et fourreau'],['Filière','Tête / filière'],['Refroidissement','Bac de refroidissement'],['Traction 1','Traction 1'],['Traction 2','Traction 2'],['Coupe & bobinage','Coupe / bobinage'],['Contrôle qualité','Contrôle qualité'],['Emballage & stock','Emballage et stock']];
+const CAPT=[['Niveau trémie','hop'],['Vitesse vis (tr/min)','rpm'],['Courant moteur','ia'],['Huile réducteur','huile'],['Température filière','tdie'],['Pression matière','pmat'],['Température eau','eau'],['Débit eau','deb'],['Vitesse traction 1','v1'],['Courant traction 1','c1'],['Vitesse traction 2','v2'],['Courant traction 2','c2'],['Réservoir d\'air','res'],['Pression après régulateur','air'],['Longueur rouleau','long'],['Production totale','tot']];
+function simHTML(){
+  const tabs=[['syn','Synoptique'],['eta','Étapes'],['cap','Capteurs'],['ala','Alarmes']].map(([k,l])=>`<button class="${sim.tab===k?'on':''}" data-stab="${k}">${l}</button>`).join('');
+  const body=sim.tab==='syn'?synoptique():
+   sim.tab==='eta'?ETAPES.map(([n,e],i)=>`<div class="card">${i+1} · <b>${n}</b> ${bad(e)?'🔴 En panne':'🟢 Normal'}<br><small>${(EQ[e]||[]).map(esc).join(' · ')}</small></div>`).join(''):
+   sim.tab==='cap'?`<div class="card">${CAPT.map(([l,id])=>`<div class="row">${l}<b id="v_${id}"></b></div>`).join('')}${SP.map((c,i)=>`<div class="row">Zone ${i+1} (consigne ${c||'OFF'})<b id="v_z${i}"></b></div>`).join('')}</div>`:
+   `<div class="card"><h3>Simuler une panne</h3>${Object.keys(PANNES).map(n=>`<button class="${sim.faults.includes(n)?'r':''}" data-fault="${esc(n)}">${esc(n)}</button>`).join('')}<p><small>Une panne simulée ne crée ni déclaration ni OT.</small></p></div><div class="card"><h3>Pannes en cours</h3>${[...sim.faults.map(esc),...openDecl().map(d=>esc(d.num+' · '+d.eq+' : '+d.desc))].join('<br>')||'Aucune.'}</div><div class="card"><h3>Journal</h3><small id="log"></small></div>`;
+  return `<div class="card"><b style="font-size:20px">SCADA</b> <small>Ligne joint · extrusion</small><div id="horl"></div><div id="etat"></div>
+  <button class="p" data-a="heat">🔥 Chauffe</button><button class="g" data-a="run">▶ Démarrer</button><button data-a="halt">⏹ Arrêter</button><button class="r" data-a="urg">🛑 ${sim.urg?'Réarmer':'Urgence'}</button><button data-a="son">${sim.son?'🔔':'🔕'}</button>
+  <br><small>Vitesse vis : <b id="vs">${sim.speed}</b></small><input type="range" min="0" max="80" step=".5" value="${sim.speed}" data-r="speed"><small>Vitesse traction : <b id="vp">${sim.pull}</b></small><input type="range" min="1" max="15" step=".5" value="${sim.pull}" data-r="pull"></div>
+  <div class="stabs">${tabs}</div>${sim.sel?`<div class="card" style="border-color:#4cc3e6"><h3>${esc(sim.sel)}</h3><p>${sim.ouv?'Poste : '+esc(sim.ouv):(EQ[sim.sel]||[]).map(esc).join(' · ')||'Poste de production'}</p>${sim.ouv?'':`<p>${bad(sim.sel)?'🔴 '+[...openDecl().filter(d=>d.eq===sim.sel).map(d=>esc(d.desc)),...sim.faults.filter(n=>PANNES[n]===sim.sel).map(esc)].join(', '):'🟢 Aucune panne'}</p>`}<button data-a="unsel">Fermer</button></div>`:''}
+  ${body}<small>Valeurs fictives, non reliées à la machine.</small>`;
+}
+
+/* ---------- Connexion ---------- */
+let role=null,me=null,tab='sim',src=null;
+async function hash(s){
+  const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('joint|'+s));
+  return [...new Uint8Array(b)].map(n=>n.toString(16).padStart(2,'0')).join('');
+}
+const ROLES={resp:'👔 Responsable',tech:'🔧 Technicien',prod:'🏭 Production'};
+const DESC={resp:'OT, stock, achats, plans',tech:'OT, plan d\'action, réclamations',prod:'Déclarer une panne ou un problème'};
+let pick=null;
+function login(){
+  if(!DB.config)return `<div class="card"><h3>Première utilisation : créez les 3 mots de passe</h3>
+  <form data-f="setup">${Object.entries(ROLES).map(([k,v])=>`${v}<input type="password" name="${k}" required minlength="4">`).join('')}<button>Enregistrer</button></form></div>`;
+  if(!pick)return `<div class="card"><h3>Accès à la GMAO</h3><p><small>Choisissez votre session. Chacune a son propre mot de passe et son propre écran.</small></p>${Object.entries(ROLES).map(([k,v])=>`<button class="role" data-pick="${k}"><b>${v.slice(v.indexOf(' ')+1)}</b><small>${DESC[k]}</small></button>`).join('')}</div>`;
+  return `<div class="card"><h3>${ROLES[pick]}</h3><form data-f="login">
+  ${pick==='tech'?`Votre nom<select name="tech"><option value="">— choisir —</option>${list('tech').map(t=>`<option value="${t.id}">${esc(t.nom)}</option>`).join('')}</select>`:''}
+  <input type="password" name="pw" placeholder="Mot de passe" required><button>Entrer</button></form><button data-pick="">← Retour</button></div>`;
+}
+
+/* ---------- Écrans ---------- */
+const MENUS={
+ resp:[['kpi','📊','KPI'],['decl','🚨','Déclarations'],['recl','📣','Réclamations'],['ot','🛠️','Ordres (OT)'],['pdr','📦','Demandes pièces'],['stock','🗄️','Stock'],['achat','🛒','Achats'],['plan','🗓️','Plan d\'action'],['eq','⚙️','Équipements'],['tech','👷','Techniciens'],['hist','🗂️','Historique']],
+ tech:[['ot','🛠️','Mes OT'],['decl','🚨','Déclarations'],['recl','📣','Réclamation'],['pdr','📦','Demande pièce'],['plan','🗓️','Plan d\'action'],['eq','⚙️','Pièces']],
+ prod:[['decl','🚨','Déclarer panne']]
+};
+const opt=(a,sel)=>a.map(v=>`<option ${v===sel?'selected':''}>${esc(v)}</option>`).join('');
+const tag=s=>`<span class="tag ${esc(s).split(' ')[0]}">${esc(s)}</span>`;
+const btn=(a,id,label,cls='')=>`<button class="${cls}" data-a="${a}" data-id="${id}">${label}</button>`;
+const empty=a=>a.join('')||'<div class="card"><small>Rien pour le moment.</small></div>';
+const techName=id=>DB[id]?.nom||'—';
+const techChecks=()=>list('tech').map(t=>`<label style="display:block;padding:6px"><input type="checkbox" name="techs" value="${t.id}" style="width:auto"> ${esc(t.nom)} <small>${esc(t.spec)}</small></label>`).join('')||'<p><small>Ajoutez d\'abord des techniciens.</small></p>';
+const eqSelect=()=>`Équipement<select name="eq">${opt(Object.keys(EQ))}</select>`;
+
+const otCard=o=>`<div class="card"><b>${o.num}</b> ${tag(o.statut)} ${tag(o.genre)}<p>${esc(o.eq)} : ${esc(o.desc)}</p>
+<small>👷 ${esc(o.noms)}<br>${o.ech?'Échéance : '+esc(o.ech)+'<br>':''}Lancé : ${o.date}${o.debut?'<br>Démarré : '+o.debut:''}${o.fin?'<br>Fin : '+o.fin:''}${o.rapport?'<br>Rapport : '+esc(o.rapport):''}</small><br>
+${role==='resp'&&o.statut==='Ouvert'?btn('start',o.id,'Démarrer','g'):''}${role==='resp'&&o.statut==='En cours'?btn('close',o.id,'Clôturer','g'):''}${role==='resp'&&['Ouvert','En cours'].includes(o.statut)?btn('cancel',o.id,'Annuler','r'):''}</div>`;
+
+const V={
+ sim:simHTML,
+ kpi(){
+  const all=list('ot'),ot=all.filter(o=>o.ts>Date.now()-period*864e5),done=ot.filter(o=>o.statut==='Clôturé'),open=all.filter(o=>['Ouvert','En cours'].includes(o.statut));
+  const timed=done.filter(o=>o.debutTs),mttr=timed.length?Math.round(timed.reduce((n,o)=>n+(o.finTs-o.debutTs),0)/timed.length/60000)+' min':'—';
+  const pc=(a,b)=>b?Math.round(a*100/b)+' %':'—',today=new Date().toLocaleDateString('sv-SE');
+  const k=[['ot','OT en retard',open.filter(o=>o.ech&&o.ech<today).length],['ot','OT lancés / en cours',open.length],['ot','À clôturer',open.filter(o=>o.rapport).length],['decl','Pannes ouvertes',openDecl().length],['hist','Taux de réalisation',pc(done.length,ot.filter(o=>o.statut!=='Annulé').length)],['hist','Part de préventif',pc(ot.filter(o=>o.genre==='Préventif').length,ot.length)],['hist','Durée moyenne réparation',mttr],['stock','Pièces sous le minimum',list('stock').filter(p=>+p.qte<+p.min).length],['pdr','Demandes de pièces',list('pdr').filter(p=>p.statut==='Demandée').length],['recl','Réclamations nouvelles',list('recl').filter(r=>r.statut==='Nouvelle').length]];
+  const by=Object.keys(EQ).map(e=>[e,list('decl').filter(d=>d.eq===e).length]).filter(a=>a[1]).sort((a,b)=>b[1]-a[1]);
+  return `<div class="card"><button data-a="save">Sauvegarde</button>Période<select id="per">${[7,30,90,365].map(n=>`<option value="${n}" ${n===period?'selected':''}>${n} jours</option>`).join('')}</select></div>
+  <div class="grid">${k.map(([g,l,v])=>`<button class="tile" data-tab="${g}"><span>${v}</span>${l}</button>`).join('')}</div>
+  <div class="card"><h3>Pannes par équipement</h3>${by.map(([e,n])=>`${esc(e)} : <b>${n}</b><br>`).join('')||'<small>Aucune panne.</small>'}</div>`;
+ },
+ stock(){
+  return `<form class="card" data-f="stock"><h3>Ajouter une pièce au stock</h3>${eqSelect()}Pièce<input name="piece" required>Quantité<input name="qte" type="number" min="0" required>Minimum<input name="min" type="number" min="0" required><button>Ajouter</button></form>`+
+  empty(list('stock').map(p=>`<div class="card" ${+p.qte<+p.min?'style="border-color:#ef4444"':''}><b>${esc(p.piece)}</b> <small>${esc(p.eq)}</small><p>Stock : <b>${+p.qte}</b> (minimum ${+p.min})</p>${btn('plus',p.id,'+1')}${btn('moins',p.id,'−1')}${btn('acheter',p.id,'Demande d\'achat','p')}${btn('rm',p.id,'Supprimer','r')}</div>`));
+ },
+ achat(){
+  return empty(list('achat').map(p=>`<div class="card">${tag(p.statut)} <b>${esc(p.piece)}</b><p><small>${esc(p.eq)} · ${p.date}</small></p>${p.statut==='Demandée'?btn('recu',p.id,'Reçue','g'):''}${btn('rm',p.id,'Supprimer','r')}</div>`));
+ },
+ decl(){
+  const form=role==='prod'?`<form class="card" data-f="decl"><h3>Déclarer une panne</h3>Votre nom<input name="par" required>${eqSelect()}
+  Problème<textarea name="desc" required></textarea>La ligne est-elle arrêtée ?<select name="arret">${opt(['Non','Oui'])}</select><button class="r">Envoyer</button></form>`:'';
+  return form+empty(list('decl').map(d=>`<div class="card"><b>${d.num}</b> ${tag(d.statut)} ${d.arret==='Oui'?'⛔ Arrêt ligne':''}<p>${esc(d.eq)} : ${esc(d.desc)}</p><small>${esc(d.par)} · ${d.date}</small><br>
+  ${role==='resp'&&d.statut!=='Traitée'?btn('toot',d.id,'Lancer un OT')+btn('done',d.id,'Marquer traitée','g'):''}</div>`));
+ },
+ recl(){
+  const form=role==='tech'?`<form class="card" data-f="recl"><h3>Nouvelle réclamation</h3>${eqSelect()}Problème<textarea name="desc" required></textarea><button>Envoyer</button></form>`:'';
+  return form+empty(list('recl').filter(r=>role==='resp'||r.tid===me).map(r=>`<div class="card">${tag(r.statut)}<p>${esc(r.eq)} : ${esc(r.desc)}</p><small>${esc(techName(r.tid))} · ${r.date}</small><br>
+  ${role==='resp'&&r.statut==='Nouvelle'?btn('toot',r.id,'Lancer un OT')+btn('done',r.id,'Marquer traitée','g'):''}</div>`));
+ },
+ ot(){
+  const form=role==='resp'?`<form class="card" data-f="ot"><h3>Lancer un OT</h3>${eqSelect()}Type<select name="genre">${opt(['Correctif','Préventif','Amélioration'])}</select>Travail<textarea name="desc" required></textarea>Échéance<input type="date" name="ech">${techChecks()}<button>Lancer</button></form>`:'';
+  const a=list('ot').filter(o=>role==='resp'?['Ouvert','En cours'].includes(o.statut):o.techs.includes(me));
+  return form+empty(a.map(o=>otCard(o)+(role==='tech'&&['Ouvert','En cours'].includes(o.statut)?`<form class="card" data-f="rapport" data-id="${o.id}"><textarea name="rapport" placeholder="Constat / travail réalisé" required></textarea><button>Envoyer le rapport ${o.num}</button></form>`:'')));
+ },
+ pdr(){
+  const form=role==='tech'?`<form class="card" data-f="pdr"><h3>Demande de pièce</h3>${eqSelect()}Pièce<select name="piece">${opt(EQ[Object.keys(EQ)[0]])}<option>Autre</option></select>Précision (référence, pièce abîmée)<input name="note">Quantité<input name="qte" type="number" min="1" value="1" required><button>Demander</button></form>`:'';
+  return form+empty(list('pdr').filter(p=>role==='resp'||p.tid===me).map(p=>`<div class="card">${tag(p.statut)} <b>${p.qte} × ${esc(p.piece)}</b><p>${esc(p.eq)} ${esc(p.note)}</p><small>${esc(techName(p.tid))} · ${p.date}</small><br>
+  ${role==='resp'&&p.statut==='Demandée'?btn('livre',p.id,'Livrée','g')+btn('refus',p.id,'Refuser','r'):''}</div>`));
+ },
+ plan(){
+  const form=role==='resp'?`<form class="card" data-f="plan"><h3>Plan d'action (arrêt technique)</h3>Jour<select name="jour">${opt(['Samedi','Dimanche'])}</select>${eqSelect()}Travail<textarea name="desc" required></textarea>${techChecks()}<button>Ajouter</button></form>`:'';
+  return form+empty(list('plan').filter(p=>role==='resp'||p.techs.includes(me)).map(p=>`<div class="card">${tag(p.statut)} <b>${p.jour}</b><p>${esc(p.eq)} : ${esc(p.desc)}</p><small>👷 ${esc(p.noms)} · ${p.date}</small><br>
+  ${role==='resp'?(p.statut!=='Fait'?btn('fait',p.id,'Fait','g'):'')+btn('rm',p.id,'Supprimer','r'):''}</div>`));
+ },
+ eq(){
+  return Object.entries(EQ).map(([e,p])=>`<details class="card"><summary><b>${esc(e)}</b> ${openDecl().some(d=>d.eq===e)?'🔴':'🟢'}</summary><p>${p.map(esc).join('<br>')}</p></details>`).join('');
+ },
+ tech(){
+  return `<form class="card" data-f="tech"><h3>Ajouter un technicien</h3>Nom<input name="nom" required>Spécialité<input name="spec" required placeholder="Mécanique, électricité…"><button>Ajouter</button></form>`+
+  empty(list('tech').map(t=>`<div class="card"><b>${esc(t.nom)}</b><br><small>${esc(t.spec)}</small><br>${btn('rm',t.id,'Supprimer','r')}</div>`));
+ },
+ hist(){
+  return `<p><button data-a="pdf">📄 PDF</button><button class="g" data-a="xls">📗 Excel</button></p>`+empty(list('ot').map(otCard));
+ }
+};
+
+let showSim=false,period=30;
+function render(){
+  const app=$('#app'),nav=$('#nav');
+  $('#simbtn').textContent=showSim?'← GMAO':'Simulateur SCADA';
+  $('#who').innerHTML=role?`<button data-a="out">⎋ ${role==='tech'?esc(techName(me)):ROLES[role]}</button>`:'';
+  nav.innerHTML=role&&!showSim?MENUS[role].map(([k,i,l])=>`<button class="${tab===k?'on':''}" data-tab="${k}">${l}</button>`).join(''):'';
+  nav.hidden=!nav.innerHTML;
+  const left=$('#wrap')?.scrollLeft||0;
+  app.innerHTML=showSim?simHTML():role?V[tab]():login();
+  if($('#wrap'))$('#wrap').scrollLeft=left;
+  if(showSim)paint();
+  const on=nav.querySelector('.on');if(on)nav.scrollLeft=on.offsetLeft-40;
+}
+/* Ne pas effacer un formulaire en cours de saisie quand un autre téléphone écrit */
+function softRender(){
+  const busy=[...document.querySelectorAll('#app input:not([type=range]):not([type=checkbox]),#app textarea')].some(e=>e.value&&!(e.name==='qte'&&e.value==='1'))||document.querySelector('#app input[type=checkbox]:checked');
+  if(!busy)render();
+}
+
+/* ---------- Actions ---------- */
+document.addEventListener('change',e=>{
+  if(e.target.id==='per'){period=+e.target.value;render()}
+  if(e.target.name==='eq'){ const p=e.target.form.elements.piece;if(p)p.innerHTML=opt(EQ[e.target.value])+'<option>Autre</option>'}
+});
+document.addEventListener('input',e=>{
+  const k=e.target.dataset.r;
+  if(k){sim[k]=+e.target.value;$(k==='speed'?'#vs':'#vp').textContent=sim[k]}
+});
+document.addEventListener('submit',async e=>{
+  e.preventDefault();
+  const f=e.target,fd=new FormData(f),d=Object.fromEntries(fd),k=f.dataset.f,techs=fd.getAll('techs');
+  if(k==='setup'){const c={type:'config'};for(const r in ROLES)c[r]=await hash(d[r]);await save('config',c);render();return}
+  if(k==='login'){
+    d.role=pick;
+    if(await hash(d.pw)!==DB.config[d.role])return alert('Mot de passe incorrect');
+    if(d.role==='tech'&&!d.tech)return alert('Choisissez votre nom (le responsable doit d\'abord l\'ajouter)');
+    role=d.role;me=d.tech||null;tab=MENUS[role][0][0];pick=null;render();return;
+  }
+  if((k==='ot'||k==='plan')&&!techs.length)return alert('Choisissez au moins un technicien');
+  delete d.techs;
+  const noms=techs.map(techName).join(', ');
+  f.reset();
+  if(k==='tech')await add('tech',d);
+  if(k==='stock')await add('stock',d);
+  if(k==='decl')await add('decl',{...d,num:num('decl','DEC'),statut:'Nouvelle'});
+  if(k==='recl')await add('recl',{...d,tid:me,statut:'Nouvelle'});
+  if(k==='pdr')await add('pdr',{...d,tid:me,statut:'Demandée'});
+  if(k==='plan')await add('plan',{...d,techs,noms,statut:'En cours'});
+  if(k==='ot')await add('ot',{...d,techs,noms,num:num('ot','OT'),statut:'Ouvert',src});
+  if(k==='ot'){if(src)await patch(src,{statut:'En cours'});src=null}
+  if(k==='rapport')await patch(f.dataset.id,{rapport:d.rapport});
+  render();
+});
+document.addEventListener('click',async e=>{
+  try{ac=ac||new AudioContext();ac.resume()}catch(x){}
+  const q=e.target.closest('[data-pick]');if(q){pick=q.dataset.pick||null;render();return}
+  const sb=e.target.closest('[data-stab]');if(sb){sim.tab=sb.dataset.stab;sim.sel=null;render();return}
+  const fl=e.target.closest('[data-fault]');if(fl){const n=fl.dataset.fault,on=!sim.faults.includes(n);sim.faults=on?[...sim.faults,n]:sim.faults.filter(x=>x!==n);if(on){sim.run=false;beep();journal('🚨 Panne simulée : '+n)}else journal('Panne levée : '+n);render();return}
+  const z=e.target.closest('.st');if(z){const o=z.dataset.ouv?.split('|');sim.sel=o?o[0]:z.dataset.eq;sim.ouv=o?o[1]:null;render();return}
+  const b=e.target.closest('[data-a],[data-tab]');if(!b)return;
+  if(b.dataset.tab){src=null;tab=b.dataset.tab;render();return}
+  const a=b.dataset.a,id=b.dataset.id;
+  if(a==='out'){role=me=null;pick=null;render()}
+  if(a==='sim'){showSim=!showSim;render()}
+  if(a==='unsel'){sim.sel=null;render()}
+  if(a==='son'){sim.son=!sim.son;render()}
+  if(a==='urg'){sim.urg=!sim.urg;if(sim.urg){sim.run=sim.heat=false;beep()}journal(sim.urg?'🛑 Arrêt d\'urgence':'Réarmement');render()}
+  if(a==='heat'&&!sim.urg){sim.heat=!sim.heat;if(!sim.heat)sim.run=false;journal(sim.heat?'Chauffe ON':'Chauffe OFF')}
+  if(a==='run'){if(sim.urg)alert('Réarmez l\'arrêt d\'urgence');else if(stopDecl()||sim.faults.length)alert('Ligne arrêtée : panne non traitée');else if(!ready())alert('Attendez la température des zones 1 à 6');else{sim.run=true;journal('Démarrage')}}
+  if(a==='halt'){sim.run=false;journal('Arrêt de la ligne')}
+  if(a==='plus'||a==='moins')await patch(id,{qte:Math.max(0,+DB[id].qte+(a==='plus'?1:-1))});
+  if(a==='acheter'){await add('achat',{piece:DB[id].piece,eq:DB[id].eq,statut:'Demandée'});alert('Demande d\'achat créée')}
+  if(a==='recu')await patch(id,{statut:'Reçue'});
+  if(a==='save'){const l=document.createElement('a'),o={...DB};delete o.config;l.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));l.download='sauvegarde_joint.json';l.click()}
+  if(a==='start')await patch(id,{statut:'En cours',debut:now(),debutTs:Date.now()});
+  if(a==='close')await patch(id,{statut:'Clôturé',fin:now(),finTs:Date.now()});
+  if(a==='close'&&DB[DB[id].src])await patch(DB[id].src,{statut:'Traitée'});
+  if(a==='cancel'&&DB[id].statut==='Annulé'&&DB[DB[id].src])await patch(DB[id].src,{statut:'Nouvelle'});
+  if(a==='cancel'&&confirm('Annuler cet OT ?'))await patch(id,{statut:'Annulé',fin:now()});
+  if(a==='done')await patch(id,{statut:'Traitée'});
+  if(a==='livre')await patch(id,{statut:'Livrée'});
+  if(a==='refus')await patch(id,{statut:'Refusée'});
+  if(a==='fait')await patch(id,{statut:'Fait'});
+  if(a==='rm'&&confirm('Supprimer ?'))await del(id);
+  if(a==='toot'){tab='ot';render();const s=DB[id];src=id;const f=document.querySelector('[data-f=ot]').elements;f.eq.value=s.eq;f.desc.value=s.desc;return}
+  if(a==='pdf')print();
+  if(a==='xls'){
+    const rows=[['N°','Statut','Type','Équipement','Travail','Techniciens','Lancé','Démarré','Fin','Rapport'],...list('ot').map(o=>[o.num,o.statut,o.genre,o.eq,o.desc,o.noms,o.date,o.debut,o.fin,o.rapport])];
+    const csv='\ufeff'+rows.map(r=>r.map(v=>{let s=String(v??'');if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}).join(';')).join('\r\n');
+    const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));l.download='historique_OT_joint.csv';l.click();
+  }
+  if(['start','close','cancel','done','livre','refus','fait','rm','plus','moins','recu'].includes(a))render();
+});
+
+await initDB();
+render();
+</script>
+</body>
+</html>
