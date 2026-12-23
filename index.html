@@ -29,6 +29,8 @@ h1{margin:0;font-size:22px}
 #net{font-family:monospace;color:#8b98a9;font-size:12px;flex:1}
 nav{display:flex;overflow-x:auto;background:#0b0e13;border-bottom:1px solid #2a3342;position:sticky;top:0;z-index:5}
 nav button{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;color:#8b98a9;white-space:nowrap;margin:0;padding:14px 16px}
+nav button em{display:inline-block;min-width:20px;padding:0 6px;margin-left:4px;border-radius:10px;background:#ff8c00;color:#000;font:700 13px/20px system-ui;font-style:normal}
+.ph{display:none}
 nav button.on{color:#fff;border-bottom-color:#4cc3e6;font-weight:700}
 main{padding:12px;max-width:760px;margin:auto}
 .card{background:#0b0e13;border:1px solid #2a3342;border-radius:12px;padding:14px;margin-bottom:10px}
@@ -42,7 +44,7 @@ button.g{background:#1f9d55;border-color:#1f9d55}button.r{background:#c0392b;bor
 .role b{min-width:100px}.role small{color:#123f4d}
 input,select,textarea{width:100%;padding:10px;margin:4px 0 8px;border-radius:8px;border:1px solid #2a3342;background:#000;color:#fff;font-size:16px}
 .tag{display:inline-block;padding:2px 8px;border-radius:20px;font-size:12px;background:#334155}
-.Ouvert,.Nouvelle,.Demandée{background:#b45309}.En{background:#2563eb}.Clôturé,.Traitée,.Livrée,.Fait,.Reçue{background:#15803d}.Annulé,.Refusée{background:#991b1b}
+.Ouvert,.Nouvelle,.Demandée{background:#b45309}.En{background:#2563eb}.Planifiée,.Clôturé,.Traitée,.Livrée,.Fait,.Reçue{background:#15803d}.Annulé,.Refusée{background:#991b1b}
 svg{width:100%;display:block;background:#05070a;border:1px solid #2a3342;border-radius:12px}
 svg text{font-family:monospace;fill:#e6edf3}
 .st{cursor:pointer}.st>rect.bg{fill:#0d1117;stroke:#2a3342;stroke-width:1.5}#wrap{overflow-x:auto;border:1px solid #2a3342;border-radius:12px}#wrap svg{width:1380px;border:0}.stabs{display:flex;border-bottom:1px solid #2a3342;margin-bottom:8px}.stabs button{flex:1;background:none;border:0;border-bottom:3px solid transparent;border-radius:0;margin:0}.stabs button.on{border-bottom-color:#4cc3e6}.row{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #1f2937}#horl{font:20px monospace}
@@ -54,7 +56,7 @@ svg text{font-family:monospace;fill:#e6edf3}
 .hmi div{background:#000;border:1px solid #2a3342;border-radius:8px;padding:6px;text-align:center;font:11px monospace;color:#8b98a9}
 .hmi b{display:block;font-size:19px;color:#4ade80}
 h3{margin:4px 0 10px}small{color:#8b98a9}
-@media print{header,nav,.grid,button{display:none!important}body,.card{background:#fff;color:#000}}
+@media print{header,nav,.grid,button,select{display:none!important}.ph{display:block}.card{break-inside:avoid}h3{color:#000}body,.card{background:#fff;color:#000}}
 </style>
 </head>
 <body>
@@ -238,11 +240,12 @@ async function hash(s){
   const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('joint|'+s));
   return [...new Uint8Array(b)].map(n=>n.toString(16).padStart(2,'0')).join('');
 }
-const ROLES={resp:'👔 Responsable',tech:'🔧 Technicien',prod:'🏭 Production'};
-const DESC={resp:'OT, stock, achats, plans',tech:'OT, plan d\'action, réclamations',prod:'Déclarer une panne ou un problème'};
+const ROLES={resp:'👔 Responsable',tech:'🔧 Technicien',prod:'🏭 Production',qhse:'🦺 QHSE'};
+const QHSE_HASH='fa0c334a48c15080caf986df6fa2d53974f5aea52a7e573cc0ca0e13daba3d21';
+const DESC={resp:'OT, stock, achats, plans',tech:'OT, plan d\'action, réclamations',prod:'Déclarer une panne ou un problème',qhse:'Réclamations, plan d\'action, planification'};
 let pick=null;
 function login(){
-  if(!DB.config)return `<div class="card"><h3>Première utilisation : créez les 3 mots de passe</h3>
+  if(!DB.config)return `<div class="card"><h3>Première utilisation : créez les mots de passe</h3>
   <form data-f="setup">${Object.entries(ROLES).map(([k,v])=>`${v}<input type="password" name="${k}" required minlength="4">`).join('')}<button>Enregistrer</button></form></div>`;
   if(!pick)return `<div class="card"><h3>Accès à la GMAO</h3><p><small>Choisissez votre session. Chacune a son propre mot de passe et son propre écran.</small></p>${Object.entries(ROLES).map(([k,v])=>`<button class="role" data-pick="${k}"><b>${v.slice(v.indexOf(' ')+1)}</b><small>${DESC[k]}</small></button>`).join('')}</div>`;
   return `<div class="card"><h3>${ROLES[pick]}</h3><form data-f="login">
@@ -254,11 +257,12 @@ function login(){
 const MENUS={
  resp:[['kpi','📊','KPI'],['decl','🚨','Déclarations'],['recl','📣','Réclamations'],['ot','🛠️','Ordres (OT)'],['pdr','📦','Demandes pièces'],['stock','🗄️','Stock'],['achat','🛒','Achats'],['plan','🗓️','Plan d\'action'],['eq','⚙️','Équipements'],['tech','👷','Techniciens'],['hist','🗂️','Historique']],
  tech:[['ot','🛠️','Mes OT'],['decl','🚨','Déclarations'],['recl','📣','Réclamation'],['pdr','📦','Demande pièce'],['plan','🗓️','Plan d\'action'],['eq','⚙️','Pièces']],
- prod:[['decl','🚨','Déclarer panne']]
+ prod:[['decl','🚨','Déclarer panne']],
+ qhse:[['decl','🚨','Déclarer / réclamer'],['dem','🗓️','Plan & planification']]
 };
 const opt=(a,sel)=>a.map(v=>`<option ${v===sel?'selected':''}>${esc(v)}</option>`).join('');
 const tag=s=>`<span class="tag ${esc(s).split(' ')[0]}">${esc(s)}</span>`;
-const btn=(a,id,label,cls='')=>`<button class="${cls}" data-a="${a}" data-id="${id}">${label}</button>`;
+const btn=(a,id,label,cls='')=>`<button type="button" class="${cls}" data-a="${a}" data-id="${id}">${label}</button>`;
 const empty=a=>a.join('')||'<div class="card"><small>Rien pour le moment.</small></div>';
 const techName=id=>DB[id]?.nom||'—';
 const techChecks=()=>list('tech').map(t=>`<label style="display:block;padding:6px"><input type="checkbox" name="techs" value="${t.id}" style="width:auto"> ${esc(t.nom)} <small>${esc(t.spec)}</small></label>`).join('')||'<p><small>Ajoutez d\'abord des techniciens.</small></p>';
@@ -268,6 +272,18 @@ const otCard=o=>`<div class="card"><b>${o.num}</b> ${tag(o.statut)} ${tag(o.genr
 <small>👷 ${esc(o.noms)}<br>${o.ech?'Échéance : '+esc(o.ech)+'<br>':''}Lancé : ${o.date}${o.debut?'<br>Démarré : '+o.debut:''}${o.fin?'<br>Fin : '+o.fin:''}${o.rapport?'<br>Rapport : '+esc(o.rapport):''}</small><br>
 ${role==='resp'&&o.statut==='Ouvert'?btn('start',o.id,'Démarrer','g'):''}${role==='resp'&&o.statut==='En cours'?btn('close',o.id,'Clôturer','g'):''}${role==='resp'&&['Ouvert','En cours'].includes(o.statut)?btn('cancel',o.id,'Annuler','r'):''}</div>`;
 
+const jj=t=>new Date(t).toLocaleDateString('fr-FR');
+const fr=d=>d?d.split('-').reverse().join('/'):'';
+/* premier samedi APRÈS le lancement */
+const samedi=ts=>{const d=new Date(ts);d.setHours(12,0,0,0);d.setDate(d.getDate()+((6-d.getDay()+7)%7||7));return d.getTime()};
+const periode=p=>{
+  if(p.ptype==='Arrêt technique'||p.ptype==='Demande QHSE')return 'Du '+fr(p.debut)+' au '+fr(p.finp);
+  const s=samedi(p.ts),di=s+864e5;
+  return p.jour==='Samedi'?'Samedi '+jj(s):p.jour==='Dimanche'?'Dimanche '+jj(di):'Samedi '+jj(s)+' et dimanche '+jj(di);
+};
+const demCard=d=>`${tag(d.statut)} ${tag('QHSE')} <b>${esc(d.objet)}</b><p>${esc(d.eq)} : ${esc(d.desc)}</p><small>Du ${fr(d.debut)} au ${fr(d.finp)}<br>${esc(d.par)} · ${d.date}</small>`;
+const planCard=p=>`<div class="card">${tag(p.statut)} <b>${esc(p.ptype||'Week-end')}</b><br>📅 ${periode(p)}<p>${esc(p.eq)} : ${esc(p.desc)}</p><small>👷 ${esc(p.noms)} · lancé le ${p.date}</small><br>
+${role==='resp'&&p.statut==='En cours'?btn('fait',p.id,'Fait','g')+btn('pannul',p.id,'Annuler','r'):''}</div>`;
 const V={
  sim:simHTML,
  kpi(){
@@ -288,9 +304,9 @@ const V={
   return empty(list('achat').map(p=>`<div class="card">${tag(p.statut)} <b>${esc(p.piece)}</b><p><small>${esc(p.eq)} · ${p.date}</small></p>${p.statut==='Demandée'?btn('recu',p.id,'Reçue','g'):''}${btn('rm',p.id,'Supprimer','r')}</div>`));
  },
  decl(){
-  const form=role==='prod'?`<form class="card" data-f="decl"><h3>Déclarer une panne</h3>Votre nom<input name="par" required>${eqSelect()}
+  const form=['prod','qhse'].includes(role)?`<form class="card" data-f="decl"><h3>${role==='qhse'?'Déclaration / réclamation QHSE':'Déclarer une panne'}</h3>${role==='qhse'?`Nature<select name="nature">${opt(['Problème','Réclamation','Sécurité','Qualité','Environnement'])}</select>`:''}Votre nom<input name="par" required>${eqSelect()}
   Problème<textarea name="desc" required></textarea>La ligne est-elle arrêtée ?<select name="arret">${opt(['Non','Oui'])}</select><button class="r">Envoyer</button></form>`:'';
-  return form+empty(list('decl').map(d=>`<div class="card"><b>${d.num}</b> ${tag(d.statut)} ${d.arret==='Oui'?'⛔ Arrêt ligne':''}<p>${esc(d.eq)} : ${esc(d.desc)}</p><small>${esc(d.par)} · ${d.date}</small><br>
+  return form+empty(list('decl').map(d=>`<div class="card"><b>${d.num}</b> ${tag(d.statut)} ${d.arret==='Oui'?'⛔ Arrêt ligne':''}${d.source==='QHSE'?tag('QHSE')+' '+esc(d.nature):''}<p>${esc(d.eq)} : ${esc(d.desc)}</p><small>${esc(d.par)} · ${d.date}</small><br>
   ${role==='resp'&&d.statut!=='Traitée'?btn('toot',d.id,'Lancer un OT')+btn('done',d.id,'Marquer traitée','g'):''}</div>`));
  },
  recl(){
@@ -309,9 +325,16 @@ const V={
   ${role==='resp'&&p.statut==='Demandée'?btn('livre',p.id,'Livrée','g')+btn('refus',p.id,'Refuser','r'):''}</div>`));
  },
  plan(){
-  const form=role==='resp'?`<form class="card" data-f="plan"><h3>Plan d'action (arrêt technique)</h3>Jour<select name="jour">${opt(['Samedi','Dimanche'])}</select>${eqSelect()}Travail<textarea name="desc" required></textarea>${techChecks()}<button>Ajouter</button></form>`:'';
-  return form+empty(list('plan').filter(p=>role==='resp'||p.techs.includes(me)).map(p=>`<div class="card">${tag(p.statut)} <b>${p.jour}</b><p>${esc(p.eq)} : ${esc(p.desc)}</p><small>👷 ${esc(p.noms)} · ${p.date}</small><br>
-  ${role==='resp'?(p.statut!=='Fait'?btn('fait',p.id,'Fait','g'):'')+btn('rm',p.id,'Supprimer','r'):''}</div>`));
+  const form=role==='resp'?`<form class="card" data-f="plan"><h3>Nouveau plan d'action</h3>Type de plan<select name="ptype">${opt(['Week-end','Arrêt technique'])}</select>
+  <div id="we">Jour(s)<select name="jour">${opt(['Samedi et dimanche','Samedi','Dimanche'])}</select><p><small>Prochain week-end : samedi ${jj(samedi(Date.now()))}</small></p></div>
+  <div id="at" hidden>Date de début<input type="date" name="debut">Date de fin<input type="date" name="finp"></div>
+  ${eqSelect()}Travail<textarea name="desc" required></textarea>${techChecks()}<button>Ajouter</button></form>`:'';
+  const dem=role==='resp'?list('dem').filter(d=>d.statut==='Demandée').map(d=>`<form class="card" data-f="accept" data-id="${d.id}" style="border-color:#ff8c00">${demCard(d)}<p>Choisir les techniciens :</p>${techChecks()}<button>Accepter et planifier</button> ${btn('refus',d.id,'Refuser','r')}</form>`).join(''):'';
+  return dem+form+empty(list('plan').filter(p=>role==='resp'||p.techs.includes(me)).map(planCard));
+ },
+ dem(){
+  return `<form class="card" data-f="dem"><h3>Demande QHSE</h3>Type<select name="objet">${opt(["Plan d'action","Planification"])}</select>Votre nom<input name="par" required>${eqSelect()}Travail demandé<textarea name="desc" required></textarea>Date de début<input type="date" name="debut" required>Date de fin<input type="date" name="finp" required><button>Envoyer</button></form>`+
+  empty(list('dem').map(d=>`<div class="card">${demCard(d)}</div>`));
  },
  eq(){
   return Object.entries(EQ).map(([e,p])=>`<details class="card"><summary><b>${esc(e)}</b> ${openDecl().some(d=>d.eq===e)?'🔴':'🟢'}</summary><p>${p.map(esc).join('<br>')}</p></details>`).join('');
@@ -321,32 +344,51 @@ const V={
   empty(list('tech').map(t=>`<div class="card"><b>${esc(t.nom)}</b><br><small>${esc(t.spec)}</small><br>${btn('rm',t.id,'Supprimer','r')}</div>`));
  },
  hist(){
-  return `<p><button data-a="pdf">📄 PDF</button><button class="g" data-a="xls">📗 Excel</button></p>`+empty(list('ot').map(otCard));
+  const sec=(t,a,f)=>hsel==='Tout'||hsel===t?`<h3>${t} (${a.length})</h3>${empty(a.map(f))}`:'';
+  return `<div class="card">Afficher<select id="hsel">${opt(['Tout','Ordres de travail',"Plans d'action",'Déclarations','Réclamations','Demandes QHSE'],hsel)}</select><button data-a="pdf">📄 PDF</button><button class="g" data-a="xls">📗 Excel</button></div>
+  <h2 class="ph">GMAO Ligne Joint · Historique du ${now()}</h2>`+
+  sec('Ordres de travail',list('ot'),otCard)+sec("Plans d'action",list('plan'),planCard)+
+  sec('Déclarations',list('decl'),d=>`<div class="card"><b>${d.num}</b> ${tag(d.statut)} ${d.source==='QHSE'?tag('QHSE'):''}<p>${esc(d.eq)} : ${esc(d.desc)}</p><small>${esc(d.par)} · ${d.date}${d.arret==='Oui'?' · Arrêt ligne':''}</small></div>`)+
+  sec('Réclamations',list('recl'),r=>`<div class="card">${tag(r.statut)}<p>${esc(r.eq)} : ${esc(r.desc)}</p><small>${esc(techName(r.tid))} · ${r.date}</small></div>`)+
+  sec('Demandes QHSE',list('dem'),d=>`<div class="card">${demCard(d)}</div>`);
  }
 };
 
-let showSim=false,period=30;
+let showSim=false,period=30,hsel='Tout';
+const enCours=o=>['Ouvert','En cours'].includes(o.statut);
+const demAtt=()=>list('dem').filter(d=>d.statut==='Demandée').length;
+function badge(k){
+  if(role==='resp')return k==='decl'?list('decl').filter(d=>d.statut==='Nouvelle').length:k==='recl'?list('recl').filter(r=>r.statut==='Nouvelle').length:k==='pdr'?list('pdr').filter(p=>p.statut==='Demandée').length:k==='plan'?demAtt():0;
+  if(role==='tech')return k==='decl'?openDecl().length:k==='ot'?list('ot').filter(o=>enCours(o)&&o.techs.includes(me)).length:k==='plan'?list('plan').filter(p=>p.statut==='En cours'&&p.techs.includes(me)).length:0;
+  return 0;
+}
+function drawNav(){
+  const nav=$('#nav');
+  nav.innerHTML=role&&!showSim?MENUS[role].map(([k,i,l])=>{const n=badge(k);return `<button class="${tab===k?'on':''}" data-tab="${k}">${l}${n?` <em>${n}</em>`:''}</button>`}).join(''):'';
+  nav.hidden=!nav.innerHTML;
+  const on=nav.querySelector('.on');if(on)nav.scrollLeft=on.offsetLeft-40;
+}
 function render(){
-  const app=$('#app'),nav=$('#nav');
+  const app=$('#app');
   $('#simbtn').textContent=showSim?'← GMAO':'Simulateur SCADA';
   $('#who').innerHTML=role?`<button data-a="out">⎋ ${role==='tech'?esc(techName(me)):ROLES[role]}</button>`:'';
-  nav.innerHTML=role&&!showSim?MENUS[role].map(([k,i,l])=>`<button class="${tab===k?'on':''}" data-tab="${k}">${l}</button>`).join(''):'';
-  nav.hidden=!nav.innerHTML;
   const left=$('#wrap')?.scrollLeft||0;
   app.innerHTML=showSim?simHTML():role?V[tab]():login();
   if($('#wrap'))$('#wrap').scrollLeft=left;
   if(showSim)paint();
-  const on=nav.querySelector('.on');if(on)nav.scrollLeft=on.offsetLeft-40;
+  drawNav();
 }
 /* Ne pas effacer un formulaire en cours de saisie quand un autre téléphone écrit */
 function softRender(){
   const busy=[...document.querySelectorAll('#app input:not([type=range]):not([type=checkbox]),#app textarea')].some(e=>e.value&&!(e.name==='qte'&&e.value==='1'))||document.querySelector('#app input[type=checkbox]:checked');
-  if(!busy)render();
+  if(!busy)render();else drawNav();
 }
 
 /* ---------- Actions ---------- */
 document.addEventListener('change',e=>{
   if(e.target.id==='per'){period=+e.target.value;render()}
+  if(e.target.id==='hsel'){hsel=e.target.value;render()}
+  if(e.target.name==='ptype'){const w=e.target.value==='Week-end';$('#we').hidden=!w;$('#at').hidden=w}
   if(e.target.name==='eq'){ const p=e.target.form.elements.piece;if(p)p.innerHTML=opt(EQ[e.target.value])+'<option>Autre</option>'}
 });
 document.addEventListener('input',e=>{
@@ -359,20 +401,24 @@ document.addEventListener('submit',async e=>{
   if(k==='setup'){const c={type:'config'};for(const r in ROLES)c[r]=await hash(d[r]);await save('config',c);render();return}
   if(k==='login'){
     d.role=pick;
-    if(await hash(d.pw)!==DB.config[d.role])return alert('Mot de passe incorrect');
+    if(await hash(d.pw)!==(DB.config[d.role]||(d.role==='qhse'?QHSE_HASH:'')))return alert('Mot de passe incorrect');
     if(d.role==='tech'&&!d.tech)return alert('Choisissez votre nom (le responsable doit d\'abord l\'ajouter)');
     role=d.role;me=d.tech||null;tab=MENUS[role][0][0];pick=null;render();return;
   }
-  if((k==='ot'||k==='plan')&&!techs.length)return alert('Choisissez au moins un technicien');
+  if(k==='plan'&&d.ptype==='Arrêt technique'&&(!d.debut||!d.finp))return alert('Indiquez la date de début et la date de fin');
+  if(d.debut&&d.finp&&d.finp<d.debut)return alert('La date de fin doit suivre la date de début');
+  if((k==='ot'||k==='plan'||k==='accept')&&!techs.length)return alert('Choisissez au moins un technicien');
   delete d.techs;
   const noms=techs.map(techName).join(', ');
   f.reset();
   if(k==='tech')await add('tech',d);
   if(k==='stock')await add('stock',d);
-  if(k==='decl')await add('decl',{...d,num:num('decl','DEC'),statut:'Nouvelle'});
+  if(k==='decl')await add('decl',{...d,source:role==='qhse'?'QHSE':'Production',num:num('decl','DEC'),statut:'Nouvelle'});
   if(k==='recl')await add('recl',{...d,tid:me,statut:'Nouvelle'});
   if(k==='pdr')await add('pdr',{...d,tid:me,statut:'Demandée'});
   if(k==='plan')await add('plan',{...d,techs,noms,statut:'En cours'});
+  if(k==='dem')await add('dem',{...d,statut:'Demandée'});
+  if(k==='accept'){const q=DB[f.dataset.id];await add('plan',{ptype:'Demande QHSE',eq:q.eq,desc:q.objet+' · '+q.desc,debut:q.debut,finp:q.finp,techs,noms,statut:'En cours'});await patch(f.dataset.id,{statut:'Planifiée'})}
   if(k==='ot')await add('ot',{...d,techs,noms,num:num('ot','OT'),statut:'Ouvert',src});
   if(k==='ot'){if(src)await patch(src,{statut:'En cours'});src=null}
   if(k==='rapport')await patch(f.dataset.id,{rapport:d.rapport});
@@ -402,21 +448,27 @@ document.addEventListener('click',async e=>{
   if(a==='start')await patch(id,{statut:'En cours',debut:now(),debutTs:Date.now()});
   if(a==='close')await patch(id,{statut:'Clôturé',fin:now(),finTs:Date.now()});
   if(a==='close'&&DB[DB[id].src])await patch(DB[id].src,{statut:'Traitée'});
-  if(a==='cancel'&&DB[id].statut==='Annulé'&&DB[DB[id].src])await patch(DB[id].src,{statut:'Nouvelle'});
-  if(a==='cancel'&&confirm('Annuler cet OT ?'))await patch(id,{statut:'Annulé',fin:now()});
+  if(a==='cancel'&&confirm('Annuler cet OT ?')){await patch(id,{statut:'Annulé',fin:now()});if(DB[DB[id].src])await patch(DB[id].src,{statut:'Nouvelle'})}
   if(a==='done')await patch(id,{statut:'Traitée'});
   if(a==='livre')await patch(id,{statut:'Livrée'});
   if(a==='refus')await patch(id,{statut:'Refusée'});
   if(a==='fait')await patch(id,{statut:'Fait'});
+  if(a==='pannul'&&confirm('Annuler ce plan ?'))await patch(id,{statut:'Annulé'});
   if(a==='rm'&&confirm('Supprimer ?'))await del(id);
   if(a==='toot'){tab='ot';render();const s=DB[id];src=id;const f=document.querySelector('[data-f=ot]').elements;f.eq.value=s.eq;f.desc.value=s.desc;return}
   if(a==='pdf')print();
   if(a==='xls'){
-    const rows=[['N°','Statut','Type','Équipement','Travail','Techniciens','Lancé','Démarré','Fin','Rapport'],...list('ot').map(o=>[o.num,o.statut,o.genre,o.eq,o.desc,o.noms,o.date,o.debut,o.fin,o.rapport])];
+    const all=hsel==='Tout',rows=[['Catégorie','N°','Statut','Type','Équipement','Description','Personnes','Créé le','Début','Fin','Rapport']];
+    const put=(t,a,f)=>{if(all||hsel===t)a.forEach(o=>rows.push([t,...f(o)]))};
+    put('Ordres de travail',list('ot'),o=>[o.num,o.statut,o.genre,o.eq,o.desc,o.noms,o.date,o.debut,o.fin,o.rapport]);
+    put("Plans d'action",list('plan'),p=>['',p.statut,p.ptype||'Week-end',p.eq,p.desc,p.noms,p.date,periode(p),'','']);
+    put('Déclarations',list('decl'),d=>[d.num,d.statut,d.source||'Production',d.eq,d.desc,d.par,d.date,'','','']);
+    put('Réclamations',list('recl'),r=>['',r.statut,'Technicien',r.eq,r.desc,techName(r.tid),r.date,'','','']);
+    put('Demandes QHSE',list('dem'),d=>['',d.statut,d.objet,d.eq,d.desc,d.par,d.date,fr(d.debut),fr(d.finp),'']);
     const csv='\ufeff'+rows.map(r=>r.map(v=>{let s=String(v??'');if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}).join(';')).join('\r\n');
-    const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));l.download='historique_OT_joint.csv';l.click();
+    const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));l.download='historique_joint.csv';l.click();
   }
-  if(['start','close','cancel','done','livre','refus','fait','rm','plus','moins','recu'].includes(a))render();
+  if(['start','close','cancel','done','livre','refus','fait','pannul','rm','plus','moins','recu'].includes(a))render();
 });
 
 await initDB();
